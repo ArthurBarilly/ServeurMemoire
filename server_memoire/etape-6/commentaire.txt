@@ -1,0 +1,95 @@
+QUESTION 6.1-/
+__init__ correspond à la creation du serv, nom du segemnt et sa taille, puis il envoie un put au serveur pour avoir notre premier segment en mémoire
+
+request correspond à la creation d'une socket qui se co au serveur et envoie un get segment numero puis prend la reponse et ferme notre socket
+
+__getitem__ correspond lui à utiliser un get
+
+__setitem__ corresponf à un POST
+
+free correspond à faire un delete
+
+PArtie enter et exit:
+
+__enter__ correspond à se renvoyer soit mm pour initialiser
+
+__exit__ correspond à si une erreur est utilise un free soit un delete
+
+_____PARTIE test :
+arthu@P-art:/mnt/c/Users/arthu/Desktop/server_memoire/etape-6$ python3
+Python 3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0] on linux
+Type "help", "copyright", "credits" or "license" for more information.
+>>> from remotememory import RemoteMemory
+>>> mem = RemoteMemory("localhost", 12345, "toto", 512, debug=True)
+[debug] Creating socket
+[debug] Connecting to remote memory at localhost:12345
+[debug] Connected
+[debug] Sending request: 'PUT toto 512'
+[debug] Received response: 'ok'
+>>> mem[3] = 92
+[debug] Creating socket
+[debug] Connecting to remote memory at localhost:12345
+[debug] Connected
+[debug] Sending request: 'POST toto 3 92'
+[debug] Received response: 'ok'
+>>> mem[3]
+[debug] Creating socket
+[debug] Connecting to remote memory at localhost:12345
+[debug] Connected
+[debug] Sending request: 'GET toto 3'
+[debug] Received response: '92'
+92
+>>> mem.free()
+[debug] Creating socket
+[debug] Connecting to remote memory at localhost:12345
+[debug] Connected
+[debug] Sending request: 'DELETE toto'
+[debug] Received response: 'ok'
+>>>
+_____
+
+
+
+QUESTION 6.2-/
+On lance le serveur
+python3 server_mem.py 1024 12345
+puis dans deux autres terminaux on lance :
+python3 client.py localhost 12345 seg0 100 --num_accesses 5000 --debug
+python3 client.py localhost 12345 seg1 100 --num_accesses 5000 --debug
+On abserve que les deux s'execute sans aucun problèmes donc chaque segment à sa propre partie en mémoire et on n'a pas de problèmes de corruption du fait que notre serveur traite les requetes sous forme de cycle :
+on a une connection lance le frontend puis sle backend et ensuite il repond
+
+
+
+QUESTION 6.3-/
+modification de la méthode exit
+On garde notre serv lancé et on lance dasn deux terminaux :
+python3 client.py localhost 12345 toto 100 --num_accesses 5000
+python3 client.py localhost 12345 toto 100 --num_accesses 5000 --no-alloc
+et comme attendu au bout de quelques econdes on a de la corruption :
+
+_____PARTIE obtenue:
+scele@PcArt:/mnt/c/Users/Scele/Desktop/server_memoire$ python3 client.py localhost 12345 toto 100 --num_accesses 5000
+Traceback (most recent call last):
+  File "/mnt/c/Users/Scele/Desktop/server_memoire/client.py", line 43, in <module>
+    _ = mem[index]
+        ~~~^^^^^^^
+  File "/mnt/c/Users/Scele/Desktop/server_memoire/controledmemory.py", line 17, in __getitem__
+    raise ValueError(f"Memory corruption detected at index {index}: expected {v2}, got {v1}")
+ValueError: Memory corruption detected at index 70: expected 67, got 249
+___Second terminal
+scele@PcArt:/mnt/c/Users/Scele/Desktop/server_memoire$ python3 client.py localhost 12345 toto 100 --num_accesses 5000 --no-alloc
+Traceback (most recent call last):
+  File "/mnt/c/Users/Scele/Desktop/server_memoire/client.py", line 43, in <module>
+    _ = mem[index]
+        ~~~^^^^^^^
+  File "/mnt/c/Users/Scele/Desktop/server_memoire/controledmemory.py", line 11, in __getitem__
+    v1 = self.memory[index]
+         ~~~~~~~~~~~^^^^^^^
+  File "/mnt/c/Users/Scele/Desktop/server_memoire/remotememory.py", line 48, in __getitem__
+    return int(response)
+           ^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: "Erreur: le segment toto n'existe pas"
+_____
+
+le problème vient du fait que dans le premier on écrit une valeur à l'indice i mais le seocnd terminal fait la mm et écrit une autre valeur différente de celle du terminal 1 à cet indice i donc si le client du premier terminal repasse  renvoie la réponse du b masi fait une erreur car il ne s'attendait pas à cette valeur mais à la valeur initiale

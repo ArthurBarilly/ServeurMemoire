@@ -1,0 +1,21 @@
+QUESTION 7-/
+On choisit la pagination implémenter via les metohde .hex() et .fromhex() pour reduire le nb de requête réseaux
+Pour l'algorithme de remplacement on utlise FIFO (First In First Out)
+et on essaye de gerer les pages propres et sales pour eviter des écritures inutiles
+
+Mesure de performance entre l'étape 6 et 7 avec la commande time :
+Etape 6 : 
+scele@PcArt:/mnt/c/Users/Scele/Desktop/server_memoire/etape-6$ time python3 client.py localhost 12345 NOUVEAU_SEG 1024 --num_accesses 5000 --write_rate 0.2
+
+real    8m23.417s
+user    0m0.448s
+sys     0m1.102s
+
+Etape 7:
+scele@PcArt:/mnt/c/Users/Scele/Desktop/server_memoire/etape-7$ time python3 client.py localhost 12345 NOUVEAU_SEG 1024 --num_accesses 5000 --write_rate 0.2
+
+real    0m8.705s
+user    0m0.036s
+sys     0m0.024s
+
+On constate bel et bien une enorme amélioration de performance
